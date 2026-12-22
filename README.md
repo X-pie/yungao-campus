@@ -4,7 +4,9 @@
 
 v6 的建筑布局与公开地图明显不符；**v7 已按百度地图校园平面、卫星航拍截图和 B 站学校宣传片《向未来》重排总图**：田径场回到校园西北，学思楼坐落在南门中轴尽头，博雅书院是田径场北侧横向长楼，格致楼与西侧教学组团位于田径场以南，外部街坊用白模表达，并可从南门走到校外。**v8 补充作者署名、AI 辅助制作标注与免责声明**，三维场景与 v7 相同。
 
-**在线访问：** [https://yungao-no2-campus-4t7m.deed.page/](https://yungao-no2-campus-4t7m.deed.page/)
+**在线访问：** [GitHub Pages](https://x-pie.github.io/yungao-campus/) · [deed.page](https://yungao-no2-campus-4t7m.deed.page/)
+
+**GitHub 仓库：** [X-pie/yungao-campus](https://github.com/X-pie/yungao-campus)
 
 > 这是独立制作的非官方概念展示，并非学校授权、实测或测绘成果。建筑轮廓、相对位置由公开地图、航拍与宣传片手工转绘；层数、立面、道路、树木、雕塑、景墙和牌位均为艺术化示意或推测还原。参考图中的建筑名称仍以公开文字与官方最新发布为准。
 
