@@ -1,0 +1,11 @@
+﻿# Dependencies / build output
+node_modules/
+dist/
+.DS_Store
+Thumbs.db
+
+# Local secrets / QA scratch
+.github-token
+*.local
+qa/
+rework/

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="bg" cx="30%" cy="24%" r="90%">
+      <stop offset="0" stop-color="#22584b"/>
+      <stop offset="1" stop-color="#0b2a23"/>
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="31" fill="url(#bg)" stroke="#d6aa5f" stroke-width="2"/>
+  <circle cx="32" cy="32" r="26" fill="none" stroke="#efcf8d" stroke-opacity=".32" stroke-width="1"/>
+  <text x="32" y="37" text-anchor="middle" font-family="KaiTi,STKaiti,serif" font-size="28" font-weight="700" fill="#efcf8d">郓</text>
+  <text x="32" y="49" text-anchor="middle" font-family="Georgia,serif" font-size="6.5" letter-spacing="1" fill="#efcf8d" fill-opacity=".82">1957</text>
+</svg>
