@@ -1136,6 +1136,7 @@
     const mapBuildings = [];
     const windowBuckets = [[], [], []];
     const glassFeatures = [];
+    const v9Buildings = [];
     const trees = [];
     const canopies = [];
     const treeMarkers = [];
@@ -1381,6 +1382,7 @@
     }
 
     function createBuilding(def) {
+      v9Buildings.push(def);
       const floorH = def.floorH || 3.65;
       const h = def.floors * floorH;
       const front = def.z + def.d / 2;
@@ -1526,6 +1528,9 @@
     }
 
     function finalizeWindows() {
+      const wash = new THREE.Object3D();
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0xe9dcc6, roughness: 0.82 });
+      const sillMat = new THREE.MeshStandardMaterial({ color: 0xd6c9b4, roughness: 0.88 });
       for (let s = 0; s < 3; s++) {
         const list = windowBuckets[s];
         if (!list.length) continue;
@@ -1543,6 +1548,39 @@
         mesh.receiveShadow = false;
         mesh.frustumCulled = false;
         scene.add(mesh);
+
+        // v9 joinery: wrap every glazing panel in a pale surround, with a
+        // projecting drip cap and a deeper weathered stone sill. Both layers
+        // are instanced, so the richer facade costs two draw calls, not
+        // thousands of individual meshes.
+        const frames = new THREE.InstancedMesh(unitBox, frameMat, list.length * 3);
+        const sills = new THREE.InstancedMesh(unitBox, sillMat, list.length * 3);
+        const placeTrim = (target, index, w, lx, ly, lz, sx, sy, sz) => {
+          const c = Math.cos(w.ry), sn = Math.sin(w.ry);
+          wash.position.set(w.x + c * lx + sn * lz, w.y + ly, w.z - sn * lx + c * lz);
+          wash.rotation.set(0, w.ry, 0);
+          wash.scale.set(sx, sy, sz);
+          wash.updateMatrix();
+          target.setMatrixAt(index, wash.matrix);
+        };
+        list.forEach((w, i) => {
+          // two slim jambs, head, projecting cap and two-stage sill
+          placeTrim(frames, i * 3, w, -w.w / 2 - 0.055, 0, 0.065, 0.13, w.h + 0.16, 0.17);
+          placeTrim(frames, i * 3 + 1, w, w.w / 2 + 0.055, 0, 0.065, 0.13, w.h + 0.16, 0.17);
+          placeTrim(frames, i * 3 + 2, w, 0, w.h / 2 + 0.065, 0.065, w.w + 0.11, 0.13, 0.17);
+          placeTrim(sills, i * 3, w, 0, -w.h / 2 - 0.095, 0.07, w.w + 0.42, 0.11, 0.24);
+          placeTrim(sills, i * 3 + 1, w, 0, -w.h / 2 - 0.18, 0.045, w.w + 0.29, 0.09, 0.19);
+          placeTrim(sills, i * 3 + 2, w, 0, w.h / 2 + 0.175, 0.09, w.w + 0.35, 0.08, 0.25);
+        });
+        for (const m of [frames, sills]) {
+          m.instanceMatrix.needsUpdate = true;
+          m.castShadow = false;
+          m.receiveShadow = true;
+          m.frustumCulled = false;
+          scene.add(m);
+        }
+        frames.name = 'v9-window-surrounds-' + s;
+        sills.name = 'v9-window-sills-' + s;
       }
     }
 
@@ -3322,6 +3360,7 @@
     addCar(96, 190.2, PI / 2, 0x304f69);
     addCar(-86, 191.3, -PI / 2, 0x8e3d35);
     buildAvatar();
+    buildV9Details();
 
     // -------------------------------------------------------------------------
     // Map rendering
@@ -3476,6 +3515,336 @@
       ctx.fill();
       ctx.stroke();
       ctx.restore();
+    }
+
+    // -------------------------------------------------------------------------
+    // v9 architectural detailing. Every addition is decorative, lies outside
+    // the existing walking colliders, and is batched into a few instanced
+    // ranges. White context blocks receive facade rhythm, low-rise roofs and
+    // small entry porches without being given invented names or uses.
+    // -------------------------------------------------------------------------
+    function buildV9Details() {
+      const trimMat = new THREE.MeshStandardMaterial({ color: 0xf0e4cf, roughness: 0.84 });
+      const mouldMat = new THREE.MeshStandardMaterial({ color: 0xd8c5a9, roughness: 0.88 });
+      const curbMat = new THREE.MeshStandardMaterial({ color: 0xe3d0b4, roughness: 0.9 });
+      const bronzeMat = new THREE.MeshStandardMaterial({ color: 0xb89558, roughness: 0.44, metalness: 0.3 });
+      const glassMat = new THREE.MeshStandardMaterial({ color: 0x68828b, roughness: 0.46, metalness: 0.1 });
+      const entryMat = new THREE.MeshStandardMaterial({ color: 0x3f5a5e, roughness: 0.38, metalness: 0.16 });
+      const gableMat = new THREE.MeshStandardMaterial({ color: 0x89928e, roughness: 0.9, flatShading: true, side: THREE.DoubleSide });
+      const tankMat = new THREE.MeshStandardMaterial({ color: 0xbfc7c1, roughness: 0.7, metalness: 0.1 });
+      const balconyMat = new THREE.MeshStandardMaterial({ color: 0xe0d4c0, roughness: 0.87 });
+      const seatMat = new THREE.MeshStandardMaterial({ color: 0x397594, roughness: 0.68 });
+      const warmMat = new THREE.MeshStandardMaterial({ color: 0xffe6b0, emissive: 0xffbe68, emissiveIntensity: 0.62, roughness: 0.38 });
+      const sockMat = new THREE.MeshStandardMaterial({ color: 0xc9c0b2, roughness: 0.94 });
+      const coolRoofMat = new THREE.MeshStandardMaterial({ color: 0xd2d2cb, roughness: 0.95 });
+
+      const batches = new Map();
+      const put = (mat, x, y, z, sx, sy, sz, ry = 0) => {
+        let list = batches.get(mat);
+        if (!list) { list = []; batches.set(mat, list); }
+        list.push({ x, y, z, sx, sy, sz, ry });
+      };
+      const roofs = [];
+      const tanks = [];
+
+      // --- External neighbourhood: restrained white-model enrichment -------
+      let ctxIndex = 0;
+      for (const b of CONTEXT_BUILDINGS) {
+        const { x, z, w, d, h, note } = b;
+        const i = ctxIndex++;
+        const westBand = note.indexOf('西侧街坊') >= 0;
+        const eastRes = note.indexOf('东侧住宅') >= 0;
+        const lowRise = /北侧低层|清泽路对面|清泽路南|西北低层/.test(note);
+        const levels = Math.max(1, Math.round(h / 3.1));
+        const fh = h / levels;
+        const winH = clamp(fh * 0.4, 0.82, 1.36);
+        const margin = 1.05;
+        const colsW = Math.max(1, Math.round((w - 2 * margin) / (eastRes ? 2.9 : 2.7)));
+        const colsD = Math.max(1, Math.round((d - 2 * margin) / (eastRes ? 3.0 : 2.8)));
+        const bayW = (w - 2 * margin) / colsW;
+        const bayD = (d - 2 * margin) / colsD;
+        const wwX = clamp(bayW * (eastRes ? 0.5 : 0.56), 0.82, 1.8);
+        const wwZ = clamp(bayD * (eastRes ? 0.5 : 0.56), 0.82, 1.8);
+        const face = /北侧低层|西北低层/.test(note) ? 'S'
+          : westBand ? 'E'
+          : eastRes || note.indexOf('东南街坊') >= 0 || note.indexOf('东北邻栋') >= 0 ? 'W'
+          : 'N';
+        const cw = eastRes ? 4.2 : 3.2;
+        // base socle and a narrow moulding above it
+        put(sockMat, x, 0.29, z, w + 0.12, 0.58, d + 0.12);
+        put(trimMat, x, 0.605, z, w + 0.18, 0.085, d + 0.18);
+        // floor string courses, corner piers
+        for (let f = 1; f < levels; f++) put(trimMat, x, f * fh, z, w + 0.16, 0.115, d + 0.16);
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+          put(trimMat, x + sx * (w / 2 - 0.02), 0.65 + (h - 0.98) / 2, z + sz * (d / 2 - 0.02), 0.26, h - 0.98, 0.26);
+        }
+
+        // Four facade window grids. Each opening has a pane, a projecting
+        // sill and a slim drip hood. No glass or trim goes inside the massing.
+        for (let f = 0; f < levels; f++) {
+          const wy = (f + 0.5) * fh;
+          for (const dir of [-1, 1]) {
+            const zf = z + dir * (d / 2 + 0.028);
+            const zSill = z + dir * (d / 2 + 0.062);
+            const zHood = z + dir * (d / 2 + 0.045);
+            const isFront = (dir > 0 && face === 'S') || (dir < 0 && face === 'N');
+            for (let c = 0; c < colsW; c++) {
+              const wx = x - w / 2 + margin + (c + 0.5) * bayW;
+              if (f === 0 && isFront && Math.abs(wx - x) < cw / 2 + 0.12) continue;
+              put(glassMat, wx, wy, zf, wwX, winH, 0.06);
+              put(trimMat, wx, wy - winH / 2 - 0.055, zSill, wwX + 0.24, 0.09, 0.19);
+              put(trimMat, wx, wy + winH / 2 + 0.055, zHood, wwX + 0.16, 0.075, 0.14);
+            }
+            const xf = x + dir * (w / 2 + 0.028);
+            const xSill = x + dir * (w / 2 + 0.062);
+            const xHood = x + dir * (w / 2 + 0.045);
+            const isFrontEW = (dir < 0 && face === 'E') || (dir > 0 && face === 'W');
+            for (let c = 0; c < colsD; c++) {
+              const wz = z - d / 2 + margin + (c + 0.5) * bayD;
+              if (f === 0 && isFrontEW && Math.abs(wz - z) < cw / 2 + 0.12) continue;
+              put(glassMat, xf, wy, wz, 0.06, winH, wwZ);
+              put(trimMat, xSill, wy - winH / 2 - 0.055, wz, 0.19, 0.09, wwZ + 0.24);
+              put(trimMat, xHood, wy + winH / 2 + 0.055, wz, 0.14, 0.075, wwZ + 0.16);
+            }
+          }
+        }
+
+        // Residential balconies on the campus-facing west elevation.
+        if (eastRes) {
+          const picks = [Math.max(0, Math.floor(colsD * 0.25)), Math.min(colsD - 1, Math.floor(colsD * 0.75))];
+          for (let f = 1; f < levels; f++) {
+            for (let k = 0; k < picks.length; k++) {
+              if (picks[k] === picks[0] && k === 1) continue;
+              const bz = z - d / 2 + margin + (picks[k] + 0.5) * bayD;
+              const bw = Math.min(2.3, bayD * 0.74);
+              const xOut = x - w / 2;
+              put(balconyMat, xOut - 0.4, f * fh + 0.13, bz, 0.82, 0.14, bw);
+              put(balconyMat, xOut - 0.775, f * fh + 0.55, bz, 0.1, 0.72, bw);
+              put(balconyMat, xOut - 0.4, f * fh + 0.55, bz - bw / 2 + 0.045, 0.72, 0.72, 0.09);
+              put(balconyMat, xOut - 0.4, f * fh + 0.55, bz + bw / 2 - 0.045, 0.72, 0.72, 0.09);
+            }
+          }
+        }
+
+        // Ground-floor entrance on the side facing the campus / street.
+        const half = face === 'S' || face === 'N' ? d / 2 : w / 2;
+        const nx = face === 'E' ? 1 : face === 'W' ? -1 : 0;
+        const nz = face === 'S' ? 1 : face === 'N' ? -1 : 0;
+        const px = x + nx * half, pz = z + nz * half;
+        const alongX = nz !== 0;
+        const cy = 2.76;
+        const depth = eastRes ? 1.5 : 1.3;
+        const ex = px + nx * (depth / 2 - 0.02), ez = pz + nz * (depth / 2 - 0.02);
+        put(MAT.canopy, ex, cy, ez, alongX ? cw : depth, 0.15, alongX ? depth : cw);
+        put(trimMat, ex, cy + 0.105, ez, alongX ? cw + 0.2 : depth + 0.16, 0.085, alongX ? depth + 0.16 : cw + 0.2);
+        for (const s of [-1, 1]) {
+          const ox = alongX ? px + s * (cw / 2 - 0.2) : ex + nx * (depth / 2 - 0.15);
+          const oz = alongX ? ez + nz * (depth / 2 - 0.15) : pz + s * (cw / 2 - 0.2);
+          put(MAT.metal, ox, (cy - 0.075) / 2, oz, 0.16, cy - 0.075, 0.16);
+        }
+        const doorway = alongX ? { sx: cw * 0.5, sz: 0.09 } : { sx: 0.09, sz: cw * 0.5 };
+        put(entryMat, px + nx * 0.035, 1.17, pz + nz * 0.035, doorway.sx, 2.34, doorway.sz);
+        for (const s of [-1, 1]) {
+          const ftx = alongX ? px + s * (cw * 0.25 + 0.08) : px + nx * 0.09;
+          const ftz = alongX ? pz + nz * 0.09 : pz + s * (cw * 0.25 + 0.08);
+          put(trimMat, ftx, 1.22, ftz, alongX ? 0.14 : 0.18, 2.44, alongX ? 0.18 : 0.14);
+        }
+        put(trimMat, px + nx * 0.09, 2.48, pz + nz * 0.09, alongX ? cw * 0.5 + 0.32 : 0.18, 0.15, alongX ? 0.18 : cw * 0.5 + 0.32);
+        put(MAT.cement, px + nx * 0.56, 0.085, pz + nz * 0.56, alongX ? cw * 0.8 : 1.1, 0.17, alongX ? 1.1 : cw * 0.8);
+
+        // Roof silhouette: gabled slate roofs on the low-rise rows, flat
+        // parapet copings and small stair heads / tanks on taller blocks.
+        if (lowRise) {
+          const rh = clamp(h * 0.17, 1.05, 2.1);
+          const over = 0.55;
+          if (w >= d) roofs.push({ x, y: h + 0.19, z, sx: w + over * 2, sy: rh, sz: d + over * 2, ry: 0 });
+          else roofs.push({ x, y: h + 0.19, z, sx: d + over * 2, sy: rh, sz: w + over * 2, ry: PI / 2 });
+        } else {
+          const top = h + 0.2;
+          for (const sz of [-1, 1]) put(trimMat, x, top + 0.045, z + sz * (d / 2 + 0.185), w + 0.66, 0.095, 0.27);
+          for (const sx of [-1, 1]) put(trimMat, x + sx * (w / 2 + 0.185), top + 0.045, z, 0.27, 0.095, d + 0.66);
+          if (h >= 10.4) {
+            const bw = Math.min(w * 0.3, 6.4), bd = Math.min(d * 0.32, 5.0), bh = 1.65 + (i % 3) * 0.3;
+            const bx = x + (i % 2 ? 1 : -1) * w * 0.17, bz = z - d * 0.11;
+            put(coolRoofMat, bx, top + bh / 2, bz, bw, bh, bd);
+            put(trimMat, bx, top + bh + 0.06, bz, bw + 0.24, 0.13, bd + 0.24);
+            put(entryMat, bx, top + bh * 0.53, bz + bd / 2 + 0.028, bw * 0.42, bh * 0.3, 0.055);
+          }
+          if (eastRes && h >= 21) {
+            tanks.push({ x: x - w * 0.16, y: top + 0.8, z: z + d * 0.22, r: 0.95, h: 1.55 });
+          }
+        }
+      }
+
+      // --- Main school buildings: portals, plaque frames, cornice lines -----
+      for (const def of v9Buildings) {
+        const floorH = def.floorH || 3.65;
+        const h = def.floors * floorH;
+        const front = def.z + def.d / 2;
+        const x = def.x, z = def.z, w = def.w, d = def.d;
+        put(mouldMat, x, h - 0.3, z, w + 0.32, 0.095, d + 0.32);
+        put(mouldMat, x, 0.655, z, w + 0.365, 0.075, d + 0.365);
+        const doorW = def.door === false ? 0 : (def.doorW || 2.5);
+        const doorH = def.doorH || 3.0;
+        if (doorW) {
+          const top = Math.min(doorH + 0.24, 3.33);
+          const jamb = 0.235;
+          for (const s of [-1, 1]) {
+            put(trimMat, x + s * (doorW / 2 + jamb / 2 + 0.015), top / 2, front + 0.03, jamb, top, 0.27);
+          }
+          put(trimMat, x, top - 0.11, front + 0.03, doorW + jamb * 2 + 0.04, 0.225, 0.3);
+          // slim bronze-style wall lanterns either side of the portal
+          for (const s of [-1, 1]) {
+            const sx = x + s * (doorW / 2 + 0.52);
+            put(bronzeMat, sx, 2.67, front + 0.07, 0.17, 0.36, 0.12);
+            put(warmMat, sx, 2.67, front + 0.137, 0.105, 0.24, 0.05);
+            put(bronzeMat, sx, 2.865, front + 0.105, 0.225, 0.065, 0.225);
+            put(bronzeMat, sx, 2.46, front + 0.095, 0.205, 0.06, 0.2);
+          }
+          // downlights under the entrance canopy (canopy underside y = 3.48)
+          if (def.canopy !== false) {
+            for (const s of [-1, 1]) put(warmMat, x + s * (doorW / 2 + 0.55), 3.457, front + 1.52, 0.26, 0.045, 0.18);
+            put(bronzeMat, x, 3.79, front + 2.168, doorW + 2.9, 0.072, 0.055);
+          }
+        }
+        if (def.sign) {
+          const s = def.sign;
+          const fw = s.w + 0.36, fh2 = s.h + 0.3;
+          for (const sz of [-1, 1]) put(bronzeMat, x, s.y + sz * (fh2 / 2 + 0.045), front + 0.062, fw + 0.14, 0.075, 0.14);
+          for (const sx of [-1, 1]) put(bronzeMat, x + sx * (fw / 2 + 0.04), s.y, front + 0.062, 0.075, fh2, 0.14);
+        }
+      }
+
+      // --- Sports stand: individual seat pads, stepped cheek walls, rail -----
+      const standX = -22.6, standZ0 = 10.7;
+      for (let row = 0; row < 5; row++) {
+        const rh = 0.38 + row * 0.36;
+        const zr = standZ0 - row * 1.13;
+        const count = 52, pitch = 57.4 / count;
+        for (let c = 0; c < count; c++) {
+          const cx = standX - 57.4 / 2 + (c + 0.5) * pitch;
+          put(seatMat, cx, rh + 0.155 + 0.04, zr + 0.17, 0.96, 0.08, 0.74);
+          put(seatMat, cx, rh + 0.155 + 0.255, zr + 0.17 - 0.34, 0.955, 0.37, 0.085);
+        }
+        for (const s of [-1, 1]) {
+          const ex = standX + s * (58 / 2 + 0.2);
+          put(MAT.cement, ex, (rh + 0.55) / 2, zr, 0.36, rh + 0.55, 1.17);
+          put(mouldMat, ex, rh + 0.59, zr, 0.45, 0.085, 1.25);
+        }
+      }
+      for (let px = standX - 57.4 / 2; px <= standX + 57.4 / 2 + 0.01; px += 57.4 / 20) {
+        put(MAT.metal, px, 1.82 + 0.5, 5.735, 0.075, 1.0, 0.075);
+      }
+      put(MAT.metal, standX, 2.825, 5.735, 58.25, 0.085, 0.095);
+      put(MAT.metal, standX, 2.35, 5.735, 58.05, 0.055, 0.065);
+
+      // --- Yiqing garden: stone curb, corner piers, sculpture dais ----------
+      for (const s of [-1, 1]) {
+        put(curbMat, 53 + s * 4.47, 0.13, 139.5, 0.32, 0.26, 34.3);
+        put(curbMat, 53, 0.13, 139.5 + s * 17.0, 9.26, 0.26, 0.32);
+      }
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        put(trimMat, 53 + sx * 4.47, 0.21, 139.5 + sz * 17.0, 0.45, 0.42, 0.45);
+        put(curbMat, 53 + sx * 4.47, 0.445, 139.5 + sz * 17.0, 0.56, 0.075, 0.56);
+      }
+      addCylinder(1.08, 1.14, 0.16, curbMat, 53, 0.19, 139.3, 28, true);
+      addCylinder(0.84, 0.9, 0.085, trimMat, 53, 0.48, 139.3, 28, false);
+
+      // --- School-name stone: extra moulded edge, kept within its footprint --
+      const gx = V7_GATE_X, gz = 170.8;
+      put(trimMat, gx, 0.055, gz, 16.35, 0.11, 2.46);
+      put(curbMat, gx, 0.325, gz, 15.1, 0.095, 1.0);
+
+      // --- Two gate lodges: socle, corner piers, framed front windows --------
+      for (const [lx, lz, lw, ld] of [[26.5, 172.8, 8.4, 5.4], [74.5, 178.1, 8.0, 5.2]]) {
+        const towardGate = lx < 53 ? 1 : -1;
+        put(sockMat, lx, 0.265, lz, lw + 0.12, 0.53, ld + 0.12);
+        put(trimMat, lx, 0.57, lz, lw + 0.2, 0.09, ld + 0.2);
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+          put(trimMat, lx + sx * (lw / 2 - 0.055), 1.98, lz + sz * (ld / 2 - 0.055), 0.25, 2.72, 0.25);
+        }
+        const ww = lw - 1.4;
+        const fz = lz + ld / 2 + 0.035;
+        for (const sz of [-1, 1]) put(trimMat, lx, 1.95 + sz * (1.15 / 2 + 0.07), fz + 0.035, ww + 0.34, 0.155, 0.25);
+        for (const sx of [-1, 1]) put(trimMat, lx + sx * (ww / 2 + 0.075), 1.95, fz + 0.035, 0.155, 1.39, 0.25);
+        put(trimMat, lx, 1.30, fz + 0.065, ww + 0.44, 0.11, 0.31);
+        for (let k = 1; k < 4; k++) put(trimMat, lx - ww / 2 + ww * k / 4, 1.95, fz + 0.045, 0.08, 1.15, 0.15);
+        put(trimMat, lx, 1.95, fz + 0.045, ww, 0.065, 0.15);
+        // a second glazed opening on the side towards the gate
+        addBox(0.06, 1.05, 2.05, MAT.window[0], lx + towardGate * (lw / 2 + 0.035), 1.96, lz - 0.25, false, false);
+        put(trimMat, lx + towardGate * (lw / 2 + 0.065), 1.34, lz - 0.25, 0.17, 0.095, 2.3);
+        put(trimMat, lx + towardGate * (lw / 2 + 0.065), 2.56, lz - 0.25, 0.17, 0.095, 2.3);
+        for (const sz of [-1, 1]) put(trimMat, lx + towardGate * (lw / 2 + 0.05), 1.96, lz - 0.25 + sz * 1.095, 0.15, 1.22, 0.09);
+      }
+
+      // --- Commit the instanced ranges --------------------------------------
+      const dummy = new THREE.Object3D();
+      const noCast = new Set([glassMat, entryMat, warmMat]);
+      let v9BatchIndex = 0;
+      for (const [mat, list] of batches) {
+        if (!list.length) continue;
+        const mesh = new THREE.InstancedMesh(unitBox, mat, list.length);
+        list.forEach((t, i) => {
+          dummy.position.set(t.x, t.y, t.z);
+          dummy.rotation.set(0, t.ry, 0);
+          dummy.scale.set(t.sx, t.sy, t.sz);
+          dummy.updateMatrix();
+          mesh.setMatrixAt(i, dummy.matrix);
+        });
+        mesh.instanceMatrix.needsUpdate = true;
+        mesh.castShadow = !noCast.has(mat);
+        mesh.receiveShadow = !noCast.has(mat);
+        mesh.frustumCulled = false;
+        mesh.name = 'v9-details-box-' + (v9BatchIndex++);
+        scene.add(mesh);
+      }
+
+      if (roofs.length) {
+        // Unit gable with its ridge on local X, footprint 1 x 1, height 1.
+        const A = [-.5, 0, .5], B = [.5, 0, .5], C = [.5, 1, 0], D = [-.5, 1, 0];
+        const E = [-.5, 0, -.5], F = [.5, 0, -.5], G = [.5, 1, 0], H = [-.5, 1, 0];
+        // Front slope, back slope, left gable and right gable, wound outward.
+        const tris = [
+          A, B, C, A, C, D,
+          E, H, G, E, G, F,
+          E, D, H, E, A, D,
+          F, G, B, F, B, C
+        ];
+        const gg = new THREE.BufferGeometry();
+        gg.setAttribute('position', new THREE.Float32BufferAttribute(tris.flat(), 3));
+        gg.computeVertexNormals();
+        const gmesh = new THREE.InstancedMesh(gg, gableMat, roofs.length);
+        roofs.forEach((r, i) => {
+          dummy.position.set(r.x, r.y, r.z);
+          dummy.rotation.set(0, r.ry, 0);
+          dummy.scale.set(r.sx, r.sy, r.sz);
+          dummy.updateMatrix();
+          gmesh.setMatrixAt(i, dummy.matrix);
+        });
+        gmesh.instanceMatrix.needsUpdate = true;
+        gmesh.castShadow = true;
+        gmesh.receiveShadow = true;
+        gmesh.frustumCulled = false;
+        gmesh.name = 'v9-context-gable-roofs';
+        scene.add(gmesh);
+      }
+      if (tanks.length) {
+        const tg = new THREE.CylinderGeometry(1, 1, 1, 14);
+        const tmesh = new THREE.InstancedMesh(tg, tankMat, tanks.length);
+        tanks.forEach((r, i) => {
+          dummy.position.set(r.x, r.y, r.z);
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.set(r.r, r.h, r.r);
+          dummy.updateMatrix();
+          tmesh.setMatrixAt(i, dummy.matrix);
+        });
+        tmesh.instanceMatrix.needsUpdate = true;
+        tmesh.castShadow = true;
+        tmesh.receiveShadow = true;
+        tmesh.frustumCulled = false;
+        tmesh.name = 'v9-context-roof-tanks';
+        scene.add(tmesh);
+      }
     }
 
     function buildMapBases() {
@@ -4927,6 +5296,9 @@
       }
 
       renderer.render(scene, camera);
+      if (window.__campusMultiplayer) {
+        try { window.__campusMultiplayer.tick(dt, now); } catch (_) {}
+      }
     }
 
     function onResize() {

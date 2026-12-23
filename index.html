@@ -5,13 +5,14 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
   <title>郓城高级中学（郓城二中）· 三维校园与文化名录</title>
   <meta name="author" content="X_pie">
-  <meta name="description" content="山东省菏泽市郓城县，郓城高级中学（郓城二中）三维校园：按公开百度地图、卫星航拍与学校宣传片重排的校园轮廓与建筑，西北田径场、南门怡情广场、学思楼、博雅书院、格致楼、思源楼及周边白色街坊；可走出校门漫游，附文化景墙与动态高考倒计时。非官方示意。">
+  <meta name="description" content="山东省菏泽市郓城县，郓城高级中学（郓城二中）三维校园：按公开百度地图、卫星航拍与学校宣传片重排的校园轮廓与建筑，西北田径场、南门怡情广场、学思楼、博雅书院、格致楼、思源楼及周边街坊；v9 细化门窗、立面、看台与雕塑，可走出校门漫游，附文化景墙、动态高考倒计时与默认关闭的匿名在线同游。非官方示意。">
   <meta name="theme-color" content="#0b2620">
   <meta property="og:title" content="郓城高级中学（郓城二中）· 三维校园漫游">
-  <meta property="og:description" content="按公开地图、航拍和学校宣传片重绘的郓城高级中学三维校园：田径场在西北，学思楼正对南门，周边街坊为白色体块，可步行到校外。非官方示意。">
+  <meta property="og:description" content="按公开地图、航拍和学校宣传片重绘的郓城高级中学三维校园：v9 进一步细化门窗、立面、看台与周边街坊，可步行到校外，并可选匿名在线同游（默认不联网）。非官方示意。">
   <meta property="og:type" content="website">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/css/style.css?v=8">
+  <link rel="stylesheet" href="assets/css/style.css?v=9">
+  <link rel="stylesheet" href="assets/css/multiplayer.css?v=9">
 </head>
 <body class="is-loading">
 
@@ -38,6 +39,10 @@
     <symbol id="i-touch" viewBox="0 0 24 24"><path d="M9 11.2V5.8a1.8 1.8 0 0 1 3.6 0v4.4-6a1.8 1.8 0 0 1 3.6 0v6-4a1.8 1.8 0 0 1 3.6 0v6.2c0 4-2.7 7.3-6.9 7.3-3 0-5-1.3-6.7-3.8l-3-4.7a1.7 1.7 0 0 1 2.7-2Z"/></symbol>
     <symbol id="i-key" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="3"/><path d="M6 9.5h.1M9.5 9.5h.1M13 9.5h.1M16.5 9.5h.1M7 13.5h10"/></symbol>
     <symbol id="i-compass-big" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.4 8.6-2.1 4.7-4.7 2.1 2.1-4.7 4.7-2.1ZM12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M2.8 20v-1.3c0-3.1 2.8-5.2 6.2-5.2s6.2 2.1 6.2 5.2V20"/><path d="M16.2 5.1a3.1 3.1 0 0 1 0 5.9M17.4 13.7c2.2.5 3.8 2.1 3.8 4.4V20"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m21 3-10.4 10.4M21 3l-6.6 18-4.2-7.4L3 9.4 21 3Z"/></symbol>
+    <symbol id="i-login" viewBox="0 0 24 24"><path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14M10 8l4 4-4 4M14 12H3"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H10M15 8l4 4-4 4M19 12H8"/></symbol>
   </svg>
 
   <div class="loader" id="loader" role="status" aria-live="polite">
@@ -142,6 +147,12 @@
         <button class="tool" id="themeToggle" type="button" aria-label="切换日间或黄昏">
           <svg class="icon"><use id="themeIcon" href="#i-moon"/></svg>
           <span class="tool__label" id="themeLabel">黄昏</span>
+        </button>
+        <button class="tool tool--online walk-only" id="onlineBtn" type="button" aria-label="在线漫游，未连接" aria-haspopup="dialog" aria-controls="onlinePanel" aria-expanded="false" data-state="off" hidden>
+          <svg class="icon"><use href="#i-users"/></svg>
+          <span class="tool__label" id="onlineBtnLabel">在线</span>
+          <span class="online-dot" aria-hidden="true"></span>
+          <span class="online-badge" id="onlineBadge" aria-hidden="true" hidden></span>
         </button>
         <button class="tool tool--bare" id="helpBtn" type="button" aria-label="帮助">
           <svg class="icon"><use href="#i-help"/></svg>
@@ -306,7 +317,7 @@
           </article>
         </div>
         <div class="help-foot">
-          <p>提示：自动导览共 20 个景点，空格可暂停，左右方向键切换；飞行中按 F 或 Esc 落地；在地图或介绍面板中按 Esc 关闭。<br><span class="help-credit">作者：X_pie · AI 辅助制作 · 非官方示意，详见“关于校园”中的免责声明。</span></p>
+          <p>提示：自动导览共 20 个景点，空格可暂停，左右方向键切换；飞行中按 F 或 Esc 落地；在地图或介绍面板中按 Esc 关闭。<br><span class="help-credit">作者：X_pie · AI 辅助制作 · 非官方示意，详见“关于校园”中的免责声明。</span><br><span class="help-online-note">在线同游（v9）：右上角“在线”按钮默认不联网；打开并点击“连接在线校园”后，才会用匿名昵称共享位置与短暂留言。公共匿名演示，请勿填写真实姓名或联系方式。</span></p>
           <button class="text-link" id="helpAboutBtn" type="button">了解这座校园 <svg class="icon"><use href="#i-arrow"/></svg></button>
         </div>
       </div>
@@ -323,7 +334,7 @@
         </div>
         <div class="about-layout">
           <div class="about-main">
-            <p class="about-lead">郓城高级中学，又称郓城二中，始建于 1957 年，是山东省菏泽市郓城县的一所公办寄宿制高级中学。本轮 v7 重点重排了校园总图：依据百度地图的校园边界、卫星航拍和 B 站学校宣传片，将田径场放回西北，将学思楼放回南门中轴，并补出可步行的周边白色街坊。</p>
+            <p class="about-lead">郓城高级中学，又称郓城二中，始建于 1957 年，是山东省菏泽市郓城县的一所公办寄宿制高级中学。v7 依据百度地图校园边界、卫星航拍和 B 站学校宣传片重排总图，将田径场放回西北、学思楼放回南门中轴，并补出可步行的周边街坊；v8 补充作者署名、AI 标注与免责声明；v9 进一步细化教学楼门窗、立面、看台、广场与周边街坊，并加入默认关闭的匿名在线同游。在线同游是公共匿名演示，并非学校官方服务。</p>
             <div class="about-credit" role="note" aria-label="作者与免责声明">
               <p class="about-credit__by"><strong>作者：X_pie</strong><span>AI 辅助制作</span></p>
               <p><strong>免责声明：</strong>本页为 X_pie 独立制作的个人非官方概念作品，与郓城高级中学、学校主管部门及任何官方机构无关，未获校方授权、委托或认可，不代表官方立场。三维模型、地图、文字系依据公开资料并借助 AI 辅助整理与生成，可能包含错误、遗漏、推测或滞后信息，仅供学习交流与校园文化展示，不构成官方信息、导航或招生依据；请以学校官方最新发布为准。所引用地图、航拍、宣传影片及其他资料的权利归原权利人，本页不主张其权利；如权利人认为使用不当，请联系作者处理。</p>
@@ -366,6 +377,91 @@
       </div>
     </div>
 
+    <!-- v9 在线同游：默认不联网，显式点击连接或 ?online=1 后才读写公共匿名演示库 -->
+    <div class="online-scrim" id="onlineScrim" hidden></div>
+    <aside class="online-panel" id="onlinePanel" role="dialog" aria-modal="true" aria-labelledby="onlineTitle" aria-describedby="onlinePrivacy" tabindex="-1" hidden>
+      <header class="online-head">
+        <div class="online-head__main">
+          <p class="online-eyebrow"><span></span>校园现场 · 公共匿名频道</p>
+          <h2 id="onlineTitle">同游郓高</h2>
+        </div>
+        <button class="online-close" id="onlineClose" type="button" aria-label="关闭在线面板">
+          <svg class="icon"><use href="#i-close"/></svg>
+        </button>
+      </header>
+      <div class="online-status" id="onlineStatus" data-state="off">
+        <span class="online-status__dot" aria-hidden="true"></span>
+        <span class="online-status__text" id="onlineStatusText" role="status" aria-live="polite">尚未连接</span>
+        <span class="online-count" id="onlineCount">未连接</span>
+      </div>
+      <p class="online-privacy" id="onlinePrivacy">
+        <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
+        <span><strong>公共匿名演示，非官方服务。</strong>昵称、位置和留言会对所有访客可见，并暂存于第三方实时数据库；请勿填写真实姓名、联系方式或其他敏感内容。关闭页面或断开时会尽力移除自己的临场数据。</span>
+      </p>
+      <form class="online-profile" id="onlineProfile" autocomplete="off" novalidate>
+        <div class="online-profile__head">
+          <label for="onlineName">我的昵称</label>
+          <span>仅保存在本机浏览器</span>
+        </div>
+        <div class="online-profile__row">
+          <input class="online-name" id="onlineName" name="nickname" type="text" maxlength="24" placeholder="怎么称呼你？" spellcheck="false" autocomplete="off" enterkeyhint="done" aria-describedby="onlineNameHint">
+          <div class="online-swatches" role="group" aria-label="选择角色配色">
+            <button class="online-swatch" type="button" data-color="teal" aria-label="松绿" aria-pressed="true"></button>
+            <button class="online-swatch" type="button" data-color="coral" aria-label="陶红" aria-pressed="false"></button>
+            <button class="online-swatch" type="button" data-color="blue" aria-label="靛青" aria-pressed="false"></button>
+            <button class="online-swatch" type="button" data-color="amber" aria-label="秋金" aria-pressed="false"></button>
+            <button class="online-swatch" type="button" data-color="violet" aria-label="藤紫" aria-pressed="false"></button>
+          </div>
+        </div>
+        <span class="online-sr" id="onlineNameHint">最多 12 个字；留空会生成访客昵称。昵称和配色会记在本机浏览器。</span>
+      </form>
+      <section class="online-people" aria-labelledby="onlineRosterTitle">
+        <div class="online-section-head">
+          <h3 id="onlineRosterTitle">同游同学</h3>
+          <span id="onlineRosterHint">连接后出现</span>
+        </div>
+        <ul class="online-roster" id="onlineRoster">
+          <li class="online-roster__empty">连接后，这里会显示同游的同学。</li>
+        </ul>
+      </section>
+      <section class="online-chat" aria-labelledby="onlineChatTitle">
+        <div class="online-section-head online-section-head--chat">
+          <h3 id="onlineChatTitle">现场留言</h3>
+          <span id="onlineChatHint">公开可见 · 短暂保留</span>
+        </div>
+        <ol class="online-messages" id="onlineMessages" role="log" aria-live="polite" aria-relevant="additions text" aria-label="在线留言">
+          <li class="online-empty" id="onlineEmpty">连接后，就可以和同游的同学打招呼。</li>
+        </ol>
+        <form class="online-composer" id="onlineComposer" novalidate>
+          <div class="online-composer__row">
+            <label class="online-sr" for="onlineInput">留言内容</label>
+            <textarea class="online-input" id="onlineInput" rows="1" maxlength="320" placeholder="和同学说点什么…" enterkeyhint="send" autocomplete="off"></textarea>
+            <button class="online-send" id="onlineSend" type="submit">
+              <svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>
+              <span id="onlineSendLabel">发送</span>
+            </button>
+          </div>
+          <div class="online-composer__foot">
+            <span class="online-draft-count" id="onlineDraftCount">0 / 160</span>
+            <span class="online-composer__hint">Enter 发送 · Shift+Enter 换行</span>
+          </div>
+          <p class="online-form-error" id="onlineFormError" role="alert" hidden></p>
+        </form>
+      </section>
+      <footer class="online-foot">
+        <button class="online-connect" id="onlineConnect" type="button">
+          <svg class="icon" aria-hidden="true"><use href="#i-login"/></svg>
+          <span>连接在线校园</span>
+          <span class="online-connect__arrow" aria-hidden="true"><svg class="icon"><use href="#i-arrow"/></svg></span>
+        </button>
+        <button class="online-disconnect" id="onlineDisconnect" type="button" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg>
+          <span>断开连接</span>
+        </button>
+        <p class="online-foot__note">不连接也能继续本地漫游；断开时移除自己的位置与留言。</p>
+      </footer>
+    </aside>
+
     <div class="toast glass-dark" id="toast" role="status" aria-live="polite"></div>
     <div class="fader" id="fader" aria-hidden="true"></div>
   </div>
@@ -378,6 +474,7 @@
   </div>
 
   <script src="assets/vendor/three.min.js"></script>
-  <script src="assets/js/app.js?v=8"></script>
+  <script src="assets/js/app.js?v=9"></script>
+  <script src="assets/js/multiplayer.js?v=9"></script>
 </body>
 </html>
